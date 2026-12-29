@@ -182,8 +182,18 @@ def claude_live():
         rows = json.loads(r.stdout)
         if not isinstance(rows, list):
             raise ValueError
-        _last_live = {r["sessionId"]: (r.get("status") or "running", r.get("pid"), r.get("kind"), r.get("waitingFor"))
-                      for r in rows if r.get("sessionId")}
+        terminal_states = {"done", "failed", "stopped"}
+        _last_live = {
+            r["sessionId"]: (
+                r.get("status") or (
+                    "exited" if r.get("pid") is None and r.get("state") in terminal_states else "running"
+                ),
+                r.get("pid"),
+                r.get("kind"),
+                r.get("waitingFor"),
+            )
+            for r in rows if r.get("sessionId")
+        }
         _agents_error = None
         return _last_live
     except subprocess.TimeoutExpired:

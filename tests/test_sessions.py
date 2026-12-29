@@ -34,6 +34,20 @@ def test_claude_live_forgets_the_error_once_claude_agents_works(monkeypatch):
     assert sessions.agents_error() is None
 
 
+@pytest.mark.parametrize("state, pid, expected", [
+    ("done", None, "exited"),
+    ("failed", None, "exited"),
+    ("stopped", None, "exited"),
+    ("working", None, "running"),
+    ("blocked", None, "running"),
+    ("done", 123, "running"),
+])
+def test_claude_live_uses_state_when_status_is_missing(monkeypatch, state, pid, expected):
+    row = {"sessionId": "a", "state": state, "pid": pid}
+    live = agents(monkeypatch, 0, out=json.dumps([row]))
+    assert live["a"][0] == expected
+
+
 # ---------- claude agents fails ----------
 
 A, B = "aaaaaaaa-1111-4111-8111-111111111111", "bbbbbbbb-2222-4222-8222-222222222222"
